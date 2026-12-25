@@ -94,38 +94,43 @@ def scrape_puskesmas():
         chrome_options.add_argument("--headless=new")
         chrome_options.add_argument("--disable-gpu")
         chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_argument("--disable-dev-shm-usage")
         
-        driver = webdriver.Chrome(options=chrome_options)
-        driver.set_page_load_timeout(20)
-        driver.get(url)
-        time.sleep(5)  # Tunggu 5 detik agar konten JavaScript & gambar muncul penuh
+        import os
+        if os.path.exists("/usr/bin/chromium"):
+            chrome_options.binary_location = "/usr/bin/chromium"
 
-        soup = BeautifulSoup(driver.page_source, "html.parser")
-        driver.quit()
+            driver = webdriver.Chrome(options=chrome_options)
+            driver.set_page_load_timeout(20)
+            driver.get(url)
+            time.sleep(5)  # Tunggu 5 detik agar konten JavaScript & gambar muncul penuh
 
-        for tag in soup.find_all(["h1", "h2", "h3", "h4", "p", "li", "td"]):
-            teks = tag.get_text(" ", strip=True)
-            if "Cherbon Saniki" in teks:
-                break
-            if len(teks) > 10 and teks not in teks_list:
-                teks_list.append(teks)
+            soup = BeautifulSoup(driver.page_source, "html.parser")
+            driver.quit()
 
-        headers = {"User-Agent": "Mozilla/5.0"}
-        for img in soup.find_all("img"):
-            src = img.get("src", "")
-            if src.startswith("/"):
-                src = "https://puskesmaspegambiran.cirebonkota.go.id" + src
-            alt = img.get("alt", "Poster Informasi Puskesmas Pegambiran")
+            for tag in soup.find_all(["h1", "h2", "h3", "h4", "p", "li", "td"]):
+                teks = tag.get_text(" ", strip=True)
+                if "Cherbon Saniki" in teks:
+                    break
+                if len(teks) > 10 and teks not in teks_list:
+                    teks_list.append(teks)
 
-            if ("storage/" in src or "uploads/" in src) and src not in seen_imgs and len(gambar_objek) < 5:
-                seen_imgs.add(src)
-                try:
-                    img_res = requests.get(src, headers=headers, verify=False, timeout=8)
-                    pil_img = Image.open(BytesIO(img_res.content))
-                    if pil_img.width > 200 and pil_img.height > 200:
-                        pil_img.thumbnail((700, 700))
-                        gambar_objek.append((alt, pil_img))
-                except Exception:
+            headers = {"User-Agent": "Mozilla/5.0"}
+            for img in soup.find_all("img"):
+                src = img.get("src", "")
+                if src.startswith("/"):
+                    src = "https://puskesmaspegambiran.cirebonkota.go.id" + src
+                alt = img.get("alt", "Poster Informasi Puskesmas Pegambiran")
+
+                if ("storage/" in src or "uploads/" in src) and src not in seen_imgs and len(gambar_objek) < 5:
+                    seen_imgs.add(src)
+                    try:
+                        img_res = requests.get(src, headers=headers, verify=False, timeout=8)
+                        pil_img = Image.open(BytesIO(img_res.content))
+                        if pil_img.width > 200 and pil_img.height > 200:
+                            pil_img.thumbnail((700, 700))
+                            gambar_objek.append((alt, pil_img))
+                    except Exception:
                     pass
     except Exception as e:
         st.sidebar.warning(f"Catatan scraping: {e}")
