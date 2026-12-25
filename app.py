@@ -131,7 +131,7 @@ def scrape_puskesmas():
                             pil_img.thumbnail((700, 700))
                             gambar_objek.append((alt, pil_img))
                     except Exception:
-                    pass
+                        pass
     except Exception as e:
         st.sidebar.warning(f"Catatan scraping: {e}")
 
